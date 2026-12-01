@@ -31,3 +31,21 @@ Build a maintained knowledge base, not merely a document index. Raw sources rema
 - Each wiki has its own `.index/wiki.sqlite3`; never mix projects or silently expand retrieval scope. Search omits historical documents by default. Private/indexed content stays local in this runtime, but the agent and host tools have their own data-handling context.
 
 The [architecture](references/architecture.md) explains graph semantics, hierarchy, storage, extension boundaries and limitations. The [verification record](references/verification.md) records the installation's actual checks.
+
+## Structural search (grep)
+
+`search` answers questions; it cannot enumerate structure. For exact headings, frontmatter, tags, links and backlinks use the bundled scripts — stdlib only, no index needed, `--json` everywhere, exit 0 hit / 1 none / 2 usage error, `--root` to pick the wiki (default: `$MB_WIKI`, then `~/.hermes/llm-wiki`):
+
+```bash
+S=<skill-directory>/scripts
+python3 $S/wiki_grep.py --root ROOT --section '^Decisions'                  # headings only
+python3 $S/wiki_grep.py --root ROOT --field status --value '^(draft|unreviewed)$'
+python3 $S/wiki_grep.py --root ROOT --tag 'rag|infra'                       # tags shorthand
+python3 $S/wiki_grep.py --root ROOT --link 'telegram'                       # [[wiki-links]] + md links
+python3 $S/wiki_grep.py --root ROOT --backlinks telegram-bot-setup.md       # who points here
+python3 $S/wiki_grep.py --root ROOT --outline telegram-bot-setup.md         # indented heading tree
+python3 $S/wiki_grep.py --root ROOT --text 'TELEGRAM_ALLOWED_USERS' -C 2 -i # full text + context
+python3 $S/wiki_stats.py --root ROOT                                         # counts, orphans, broken [[links]], tag histogram
+```
+
+Output is `path:line: …`, so it pipes into `cut`, `sort`, `wc -l`. Prefer grep for structure questions — "which pages have this section", "what links here", "which pages carry this tag", "show the outline". Prefer `search` for meaning and paraphrase: grep matches literal regexes and never reads the index. Use `search --hops` and `read` for provenance and multi-hop neighbourhoods: grep sees one hop of explicit links and nothing from the index graph. Both scripts skip `.index/` and honour `.wiki.json` include/exclude.
